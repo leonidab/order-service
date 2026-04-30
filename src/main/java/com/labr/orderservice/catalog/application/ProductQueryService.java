@@ -1,5 +1,6 @@
 package com.labr.orderservice.catalog.application;
 
+import com.labr.orderservice.catalog.application.port.in.ProductQueryPort;
 import com.labr.orderservice.catalog.application.port.out.ProductRepository;
 import com.labr.orderservice.catalog.domain.Product;
 import com.labr.orderservice.catalog.domain.ProductId;
@@ -11,7 +12,7 @@ import java.util.Optional;
 
 @Service
 @Transactional(readOnly = true)
-public class ProductQueryService {
+public class ProductQueryService implements ProductQueryPort {
 
     private final ProductRepository productRepository;
 
