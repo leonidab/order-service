@@ -1,0 +1,222 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Order Service API",
+    "version": "0.0.1-SNAPSHOT",
+    "description": "Ordering and product catalog service"
+  },
+  "paths": {
+    "/api/orders": {
+      "post": {
+        "summary": "Place a new order",
+        "operationId": "placeOrder",
+        "tags": ["Orders"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/PlaceOrderRequest" },
+              "example": {
+                "customerId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                "lines": [
+                  { "productId": "7c9e6679-7425-40de-944b-e07fc1f90ae7", "quantity": 2 }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Order created",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/OrderResponse" } }
+            }
+          },
+          "400": {
+            "description": "Validation error or empty order",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } }
+            }
+          },
+          "404": {
+            "description": "Product not found",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/orders/{id}": {
+      "get": {
+        "summary": "Get an order by ID",
+        "operationId": "getOrder",
+        "tags": ["Orders"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Order found",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/OrderResponse" } }
+            }
+          },
+          "404": {
+            "description": "Order not found",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/orders/{id}/pay": {
+      "post": {
+        "summary": "Record payment for an order",
+        "operationId": "payOrder",
+        "tags": ["Orders"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/PayOrderRequest" },
+              "example": { "paymentRef": "PAY-20260430-001" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Order transitioned to PAID",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/OrderResponse" } }
+            }
+          },
+          "404": {
+            "description": "Order not found",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } }
+            }
+          },
+          "409": {
+            "description": "Invalid state transition (order not PENDING)",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/products": {
+      "get": {
+        "summary": "List all products",
+        "operationId": "listProducts",
+        "tags": ["Catalog"],
+        "responses": {
+          "200": {
+            "description": "Product list (may be empty)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": { "$ref": "#/components/schemas/ProductResponse" }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "PlaceOrderRequest": {
+        "type": "object",
+        "required": ["customerId", "lines"],
+        "properties": {
+          "customerId": { "type": "string", "format": "uuid" },
+          "lines": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "$ref": "#/components/schemas/LineItemRequest" }
+          }
+        }
+      },
+      "LineItemRequest": {
+        "type": "object",
+        "required": ["productId", "quantity"],
+        "properties": {
+          "productId": { "type": "string", "format": "uuid" },
+          "quantity": { "type": "integer", "minimum": 1 }
+        }
+      },
+      "PayOrderRequest": {
+        "type": "object",
+        "required": ["paymentRef"],
+        "properties": {
+          "paymentRef": { "type": "string", "minLength": 1 }
+        }
+      },
+      "OrderResponse": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "customerId": { "type": "string", "format": "uuid" },
+          "status": {
+            "type": "string",
+            "enum": ["PENDING", "PAID", "FULFILLED", "CANCELLED"]
+          },
+          "total": { "type": "number" },
+          "lines": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/OrderLineResponse" }
+          },
+          "paymentRef": { "type": "string", "nullable": true },
+          "fulfillmentRef": { "type": "string", "nullable": true },
+          "placedAt": { "type": "string", "format": "date-time" },
+          "updatedAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "OrderLineResponse": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "productId": { "type": "string", "format": "uuid" },
+          "productName": { "type": "string" },
+          "quantity": { "type": "integer" },
+          "unitPrice": { "type": "number" },
+          "subtotal": { "type": "number" }
+        }
+      },
+      "ProductResponse": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "name": { "type": "string" },
+          "price": { "type": "number" }
+        }
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "properties": {
+          "code": { "type": "string", "example": "ORDER_NOT_FOUND" },
+          "message": { "type": "string" },
+          "timestamp": { "type": "string", "format": "date-time" }
+        }
+      }
+    }
+  }
+}
