@@ -4,6 +4,27 @@ Spring Boot 4.0 / Java 25 service for order placement and product catalog.
 
 ---
 
+## Setup & Running
+
+**Prerequisites:** Java 25+
+
+```bash
+# Run
+./mvnw spring-boot:run
+
+# Run tests
+./mvnw test
+
+# Build fat jar
+./mvnw package
+java -jar target/order-service-0.0.1-SNAPSHOT.jar
+```
+
+The service starts on `http://localhost:8080`.  
+H2 console available at `http://localhost:8080/h2-console` (JDBC URL: `jdbc:h2:mem:testdb`).
+
+---
+
 ## Design & Architecture
 
 ### Hexagonal (Ports & Adapters)
